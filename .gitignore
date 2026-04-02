@@ -1,0 +1,10 @@
+# 二进制
+nps
+
+# 运行时文件
+*.log
+*.pid
+rules.json
+
+# macOS
+.DS_Store
