@@ -29,7 +29,7 @@ start() {
         -sms-url   "$SMS_URL"    \
         -sms-token "$SMS_TOKEN"  \
         -log "$LOG" \
-        >> "$LOG" 2>&1 &
+        > /dev/null 2>&1 &
 
     echo $! > "$PID_FILE"
     sleep 1

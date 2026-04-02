@@ -28,7 +28,7 @@ func main() {
 		}
 		defer f.Close()
 		log.SetOutput(io.MultiWriter(os.Stdout, f))
-		log.Printf("[日志] 同时写入文件: %s", *logFile)
+		log.Printf("[LOG] 同时写入文件: %s", *logFile)
 	}
 
 	// 初始化各组件
@@ -45,7 +45,7 @@ func main() {
 	// 启动已保存的规则监听
 	for _, rule := range store.ListRules() {
 		if err := proxy.StartRule(rule); err != nil {
-			log.Printf("[启动] 规则 [%s] 启动失败: %v", rule.ID, err)
+			log.Printf("[BOOT] 规则 [%s] 启动失败: %v", rule.ID, err)
 		}
 	}
 

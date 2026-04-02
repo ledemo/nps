@@ -57,12 +57,12 @@ func (a *authHandler) sendCode(w http.ResponseWriter, r *http.Request) {
 	a.codes.set(req.Phone, code)
 
 	if err := a.sendSMS(req.Phone, code); err != nil {
-		log.Printf("[Auth] 短信发送失败: %v", err)
+		log.Printf("[AUTH] 短信发送失败: %v", err)
 		http.Error(w, "短信发送失败，请稍后重试", http.StatusInternalServerError)
 		return
 	}
 
-	log.Printf("[Auth] 已向 %s 发送验证码", maskPhone(req.Phone))
+	log.Printf("[AUTH] 已向 %s 发送验证码", maskPhone(req.Phone))
 	writeJSON(w, map[string]string{"message": "验证码已发送"})
 }
 
@@ -97,7 +97,7 @@ func (a *authHandler) login(w http.ResponseWriter, r *http.Request) {
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	})
-	log.Printf("[Auth] 用户 %s 登录成功", maskPhone(req.Phone))
+	log.Printf("[AUTH] 用户 %s 登录成功", maskPhone(req.Phone))
 	writeJSON(w, map[string]string{"message": "登录成功"})
 }
 

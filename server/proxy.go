@@ -52,7 +52,7 @@ func (p *ProxyServer) StartRule(rule *Rule) error {
 		return fmt.Errorf("监听端口 %d 失败: %w", rule.PublicPort, err)
 	}
 	p.listeners[rule.ID] = ln
-	log.Printf("[代理] 规则 [%s] 启动: 公网:%d -> 客户端[%s] 内网:%s", rule.ID, rule.PublicPort, rule.ClientID, rule.TargetAddr)
+	log.Printf("[PROXY] 规则 [%s] 启动: 公网:%d -> 客户端[%s] 内网:%s", rule.ID, rule.PublicPort, rule.ClientID, rule.TargetAddr)
 
 	go p.acceptLoop(ln, rule)
 	return nil
@@ -65,7 +65,7 @@ func (p *ProxyServer) StopRule(ruleID string) {
 	if ln, ok := p.listeners[ruleID]; ok {
 		ln.Close()
 		delete(p.listeners, ruleID)
-		log.Printf("[代理] 规则 [%s] 已停止", ruleID)
+		log.Printf("[PROXY] 规则 [%s] 已停止", ruleID)
 	}
 }
 
@@ -83,13 +83,13 @@ func (p *ProxyServer) acceptLoop(ln net.Listener, rule *Rule) {
 func (p *ProxyServer) handleIncoming(publicConn net.Conn, rule *Rule) {
 	defer func() {
 		if r := recover(); r != nil {
-			log.Printf("[代理] panic: %v", r)
+			log.Printf("[PROXY] panic: %v", r)
 		}
 	}()
 
 	client, ok := p.manager.GetClient(rule.ClientID)
 	if !ok || !client.Online {
-		log.Printf("[代理] 客户端 [%s] 不在线，关闭连接", rule.ClientID)
+		log.Printf("[PROXY] 客户端 [%s] 不在线，关闭连接", rule.ClientID)
 		publicConn.Close()
 		return
 	}
@@ -103,7 +103,7 @@ func (p *ProxyServer) handleIncoming(publicConn net.Conn, rule *Rule) {
 		TargetAddr: rule.TargetAddr,
 	})
 	if err != nil {
-		log.Printf("[代理] 构建 TUNNEL_REQ 失败: %v", err)
+		log.Printf("[PROXY] 构建 TUNNEL_REQ 失败: %v", err)
 		publicConn.Close()
 		return
 	}
@@ -118,7 +118,7 @@ func (p *ProxyServer) handleIncoming(publicConn net.Conn, rule *Rule) {
 	client.mu.Unlock()
 
 	if writeErr != nil {
-		log.Printf("[代理] 发送 TUNNEL_REQ 失败: %v", writeErr)
+		log.Printf("[PROXY] 发送 TUNNEL_REQ 失败: %v", writeErr)
 		publicConn.Close()
 		return
 	}
@@ -126,10 +126,10 @@ func (p *ProxyServer) handleIncoming(publicConn net.Conn, rule *Rule) {
 	// 等待 npc 建立数据隧道连接
 	select {
 	case tunnelConn := <-waitCh:
-		log.Printf("[代理] 隧道 [%s] 建立成功，开始转发", tunnelID)
+		log.Printf("[PROXY] 隧道 [%s] 建立成功，开始转发", tunnelID)
 		go relay(publicConn, tunnelConn)
 	case <-time.After(tunnelDialTimeout):
-		log.Printf("[代理] 隧道 [%s] 等待超时", tunnelID)
+		log.Printf("[PROXY] 隧道 [%s] 等待超时", tunnelID)
 		publicConn.Close()
 	}
 }
@@ -164,11 +164,11 @@ func (t *TunnelServer) Listen(addr string) error {
 	if err != nil {
 		return err
 	}
-	log.Printf("[隧道] 监听隧道端口 %s", addr)
+	log.Printf("[TUNNEL] 监听隧道端口 %s", addr)
 	for {
 		conn, err := ln.Accept()
 		if err != nil {
-			log.Printf("[隧道] Accept 错误: %v", err)
+			log.Printf("[TUNNEL] Accept 错误: %v", err)
 			continue
 		}
 		go t.handleTunnel(conn)
@@ -198,13 +198,13 @@ func (t *TunnelServer) handleTunnel(conn net.Conn) {
 
 	client, ok := t.manager.GetClient(ack.ClientID)
 	if !ok {
-		log.Printf("[隧道] 找不到客户端 [%s]", ack.ClientID)
+		log.Printf("[TUNNEL] 找不到客户端 [%s]", ack.ClientID)
 		conn.Close()
 		return
 	}
 
 	if !client.deliverTunnelConn(ack.TunnelID, conn) {
-		log.Printf("[隧道] 找不到等待者 tunnel_id=%s", ack.TunnelID)
+		log.Printf("[TUNNEL] 找不到等待者 tunnel_id=%s", ack.TunnelID)
 		conn.Close()
 	}
 }

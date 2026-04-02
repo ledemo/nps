@@ -31,11 +31,11 @@ func (m *Manager) ListenControl(addr string) error {
 	if err != nil {
 		return err
 	}
-	log.Printf("[控制] 监听控制端口 %s", addr)
+	log.Printf("[CTRL] 监听控制端口 %s", addr)
 	for {
 		conn, err := ln.Accept()
 		if err != nil {
-			log.Printf("[控制] Accept 错误: %v", err)
+			log.Printf("[CTRL] Accept 错误: %v", err)
 			continue
 		}
 		go m.handleControl(conn)
@@ -46,19 +46,19 @@ func (m *Manager) handleControl(conn net.Conn) {
 	// 第一条消息必须是 REGISTER
 	msg, err := protocol.ReadMessage(conn)
 	if err != nil {
-		log.Printf("[控制] 读取注册消息失败: %v", err)
+		log.Printf("[CTRL] 读取注册消息失败: %v", err)
 		conn.Close()
 		return
 	}
 	if msg.Type != protocol.MsgRegister {
-		log.Printf("[控制] 期望 REGISTER，收到 %s", msg.Type)
+		log.Printf("[CTRL] 期望 REGISTER，收到 %s", msg.Type)
 		conn.Close()
 		return
 	}
 
 	var reg protocol.RegisterPayload
 	if err := json.Unmarshal(msg.Payload, &reg); err != nil || reg.ClientID == "" {
-		log.Printf("[控制] 解析注册信息失败: %v", err)
+		log.Printf("[CTRL] 解析注册信息失败: %v", err)
 		conn.Close()
 		return
 	}
@@ -67,7 +67,7 @@ func (m *Manager) handleControl(conn net.Conn) {
 	m.mu.Lock()
 	m.clients[reg.ClientID] = client
 	m.mu.Unlock()
-	log.Printf("[控制] 客户端 [%s] 已连接，来自 %s", reg.ClientID, conn.RemoteAddr())
+	log.Printf("[CTRL] 客户端 [%s] 已连接，来自 %s", reg.ClientID, conn.RemoteAddr())
 
 	// 持续读取心跳
 	for {
@@ -77,13 +77,13 @@ func (m *Manager) handleControl(conn net.Conn) {
 		}
 		if msg.Type == protocol.MsgHeartbeat {
 			client.touch()
-			log.Printf("[控制] 收到心跳 [%s]", reg.ClientID)
+			log.Printf("[CTRL] 收到心跳 [%s]", reg.ClientID)
 		} else if msg.Type == protocol.MsgTunnelAck {
 			// 数据隧道已由 tunnel 服务器分支处理，此处忽略
 		}
 	}
 
-	log.Printf("[控制] 客户端 [%s] 断开连接", reg.ClientID)
+	log.Printf("[CTRL] 客户端 [%s] 断开连接", reg.ClientID)
 	client.setOffline()
 }
 
@@ -114,7 +114,7 @@ func (m *Manager) watchdog() {
 		for _, c := range m.clients {
 			c.mu.Lock()
 			if c.Online && time.Since(c.LastSeen) > heartbeatTimeout {
-				log.Printf("[看门狗] 客户端 [%s] 心跳超时，标记下线", c.ID)
+				log.Printf("[WATCHDOG] 客户端 [%s] 心跳超时，标记下线", c.ID)
 				c.Online = false
 				if c.conn != nil {
 					c.conn.Close()
