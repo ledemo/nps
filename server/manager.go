@@ -27,7 +27,7 @@ func NewManager() *Manager {
 
 // ListenControl 监听控制端口，等待 npc 连接
 func (m *Manager) ListenControl(addr string) error {
-	ln, err := net.Listen("tcp", addr)
+	ln, err := net.Listen("tcp4", addr)
 	if err != nil {
 		return err
 	}

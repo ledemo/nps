@@ -48,7 +48,7 @@ func (p *ProxyServer) StartRule(rule *Rule) error {
 		return fmt.Errorf("规则 %s 已在运行", rule.ID)
 	}
 
-	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", rule.PublicPort))
+	ln, err := net.Listen("tcp4", fmt.Sprintf(":%d", rule.PublicPort))
 	if err != nil {
 		return fmt.Errorf("监听端口 %d 失败: %w", rule.PublicPort, err)
 	}
