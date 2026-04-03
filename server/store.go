@@ -3,7 +3,9 @@ package server
 import (
 	"encoding/json"
 	"os"
+	"sort"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -65,6 +67,14 @@ func (s *Store) ListRules() []*Rule {
 	for _, r := range s.rules {
 		list = append(list, r)
 	}
+	// 按创建时间升序排列，保证顺序固定；老数据 CreatedAt 为零值则按 ID 兜底
+	sort.Slice(list, func(i, j int) bool {
+		ti, tj := list[i].CreatedAt, list[j].CreatedAt
+		if ti.Equal(tj) {
+			return list[i].ID < list[j].ID
+		}
+		return ti.Before(tj)
+	})
 	return list
 }
 
@@ -77,6 +87,9 @@ func (s *Store) GetRule(id string) (*Rule, bool) {
 
 func (s *Store) AddRule(r *Rule) error {
 	r.ID = uuid.New().String()
+	if r.CreatedAt.IsZero() {
+		r.CreatedAt = time.Now()
+	}
 	s.mu.Lock()
 	s.rules[r.ID] = r
 	s.mu.Unlock()

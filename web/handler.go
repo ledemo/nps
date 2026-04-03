@@ -57,12 +57,28 @@ func (h *Handler) handleClients(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, clients)
 }
 
-// GET /api/rules        — 列出所有规则
+// GET /api/rules        — 列出所有规则（含状态）
 // POST /api/rules       — 新增规则
 func (h *Handler) handleRules(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
-		writeJSON(w, h.store.ListRules())
+		rules := h.store.ListRules()
+		type ruleView struct {
+			*server.Rule
+			Listening    bool `json:"listening"`
+			ClientOnline bool `json:"client_online"`
+		}
+		views := make([]ruleView, 0, len(rules))
+		for _, rule := range rules {
+			client, ok := h.manager.GetClient(rule.ClientID)
+			clientOnline := ok && client.Online
+			views = append(views, ruleView{
+				Rule:         rule,
+				Listening:    h.proxy.IsRunning(rule.ID),
+				ClientOnline: clientOnline,
+			})
+		}
+		writeJSON(w, views)
 
 	case http.MethodPost:
 		var rule server.Rule

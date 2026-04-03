@@ -17,11 +17,12 @@ const tunnelDialTimeout = 10 * time.Second
 
 // Rule 表示一条端口映射规则
 type Rule struct {
-	ID         string `json:"id"`
-	ClientID   string `json:"client_id"`   // 对应的 npc 客户端 ID
-	TargetAddr string `json:"target_addr"` // 内网目标地址，如 192.168.1.10:80
-	PublicPort int    `json:"public_port"` // 公网监听端口
-	Remark     string `json:"remark"`      // 备注
+	ID         string    `json:"id"`
+	ClientID   string    `json:"client_id"`   // 对应的 npc 客户端 ID
+	TargetAddr string    `json:"target_addr"` // 内网目标地址，如 192.168.1.10:80
+	PublicPort int       `json:"public_port"` // 公网监听端口
+	Remark     string    `json:"remark"`      // 备注
+	CreatedAt  time.Time `json:"created_at"`  // 创建时间，用于稳定排序
 }
 
 // ProxyServer 管理所有端口映射监听
@@ -67,6 +68,14 @@ func (p *ProxyServer) StopRule(ruleID string) {
 		delete(p.listeners, ruleID)
 		log.Printf("[PROXY] 规则 [%s] 已停止", ruleID)
 	}
+}
+
+// IsRunning 检查规则的公网端口监听是否活跃
+func (p *ProxyServer) IsRunning(ruleID string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	_, ok := p.listeners[ruleID]
+	return ok
 }
 
 func (p *ProxyServer) acceptLoop(ln net.Listener, rule *Rule) {

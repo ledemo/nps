@@ -69,6 +69,14 @@ const indexHTML = `<!DOCTYPE html>
   .empty { text-align: center; color: #9ca3af; padding: 32px 0; font-size: .9rem; }
   .tag { background: #eff6ff; color: #1d4ed8; border-radius: 6px; padding: 2px 8px;
          font-size: .75rem; font-weight: 500; }
+
+  /* Rule status badge */
+  .rule-badge { display: inline-flex; align-items: center; gap: 5px;
+                border-radius: 20px; padding: 3px 10px; font-size: .75rem; font-weight: 500; white-space: nowrap; }
+  .rule-badge .dot { margin: 0; }
+  .rule-badge.ok   { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .rule-badge.warn { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+  .rule-badge.err  { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
   .refresh-hint { font-size: .75rem; color: #9ca3af; }
   .btn-logout { background: transparent; color: #8892b0; border: 1px solid #8892b044;
                 padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: .82rem;
@@ -159,11 +167,12 @@ const indexHTML = `<!DOCTYPE html>
             <th>客户端 ID</th>
             <th>内网地址</th>
             <th>公网端口</th>
+            <th>状态</th>
             <th>操作</th>
           </tr>
         </thead>
         <tbody id="rule-table">
-          <tr><td colspan="5" class="empty">加载中…</td></tr>
+          <tr><td colspan="6" class="empty">加载中…</td></tr>
         </tbody>
       </table>
     </div>
@@ -202,16 +211,27 @@ async function loadRules() {
   const data = await res.json();
   const tbody = document.getElementById('rule-table');
   if (!data || data.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" class="empty">暂无映射规则，请添加</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="empty">暂无映射规则，请添加</td></tr>';
     return;
   }
-  tbody.innerHTML = data.map(r => ` + "`" + `<tr>
+  tbody.innerHTML = data.map(r => {
+    let badge;
+    if (!r.listening) {
+      badge = '<span class="rule-badge err"><span class="dot" style="background:#ef4444;width:7px;height:7px;border-radius:50%;display:inline-block"></span>未监听</span>';
+    } else if (!r.client_online) {
+      badge = '<span class="rule-badge warn"><span class="dot" style="background:#f59e0b;width:7px;height:7px;border-radius:50%;display:inline-block"></span>客户端离线</span>';
+    } else {
+      badge = '<span class="rule-badge ok"><span class="dot" style="background:#22c55e;width:7px;height:7px;border-radius:50%;display:inline-block;box-shadow:0 0 5px #22c55e88"></span>正常</span>';
+    }
+    return ` + "`" + `<tr>
     <td>${r.remark || '<span style="color:#d1d5db">—</span>'}</td>
     <td><span class="tag">${r.client_id}</span></td>
     <td><code style="font-size:.82rem">${r.target_addr}</code></td>
     <td><strong>${r.public_port}</strong></td>
+    <td>${badge}</td>
     <td><button class="btn btn-danger btn-sm" onclick="deleteRule('${r.id}')">删除</button></td>
-  </tr>` + "`" + `).join('');
+  </tr>` + "`" + `;
+  }).join('');
 }
 
 async function addRule(e) {
